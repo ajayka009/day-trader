@@ -1,0 +1,419 @@
+# defaults.yaml — every tunable value in the v3 spec set, in one place.
+#
+# This file IS the content of `config/defaults.yaml` in the repository (TECH-DESIGN 12). Copy it; do not retype it.
+# No number below may appear as a literal in code. Code reads it through tc.core.config.Settings.
+#
+# Comment tags:
+#   [A-n]   decided by the owner (QUESTIONS.md)
+#   [Q-nn]  provisional default; the owner's answer replaces it
+#   [cal]   starting value to be calibrated at the named gate; not evidence
+# Fractions are of account equity unless a unit is in the key name.
+
+account:
+  equity_basis_usd: 100000            # [A-5] SPEC 13.1
+  rebase: session                     # [Q-04] limits use the venue ledger's prior-close equity
+
+universe:                             # SPEC 5.1 [Q-17] [cal G1]
+  min_price_usd: 10.0
+  min_median_dollar_volume_usd: 50000000
+  max_median_spread_bps: 5.0
+  min_bar_completeness: 0.99
+  min_history_sessions: 60
+  liquidity_lookback_sessions: 20
+  context_symbols: [SPY, VIX]
+
+data:
+  history_years_target: 5             # [Q-16] SPEC 6.1
+  history_years_min: 3
+  premarket_start_et: "04:00"
+  cross_feed:                         # SPEC 6.3 [cal G1]; needs capability second_feed
+    close_tolerance_bps: 5
+    volume_tolerance: 0.20
+    alert_bar_share: 0.01
+  bad_tick:
+    range_multiple: 10
+    lookback_bars: 20
+
+events:
+  availability_allowance_s:           # SPEC 7.1 [cal G1]
+    edgar: 60
+    news: 30
+    earnings: 120
+    macro: 5
+  news_dedupe_window_h: 24            # SPEC 7.4
+  earnings_avoidance:                 # SPEC 7.2 [Q-23]
+    cutoff_et: "14:00"
+    cutoff_before_close_min: 120       # the earlier of the two applies (SPEC 16, GV-12)
+    close_before_close_min: 30
+    unknown_date_sessions: 3
+    stale_after_sessions: 5
+    stale_within_sessions: 10
+  insider_cluster:                    # SPEC 7.3 [cal G2]
+    min_insiders: 3
+    window_sessions: 10
+    min_total_usd: 1000000
+    exclude_10b5_1: true
+
+extraction:                           # SPEC 8
+  tier_c_enabled: false               # [Q-52] FREE-TIER-PLAN 6
+  gold_set_min: 150                   # [Q-19]
+  gold_set_target: 300
+  gate:                               # [cal G1]
+    critical_precision: 0.95
+    critical_recall: 0.85
+    other_precision: 0.90
+  live_sample_rate: 0.05
+  live_review_window: 100
+
+features:                             # ALGORITHMS 2
+  rel_vol:
+    baseline_sessions: 20
+    min_valid_sessions: 15
+  beta:
+    lookback_sessions: 60
+    min_sessions: 40
+    null_counts_as: 1.0
+  corr_lookback_sessions: 60
+  spread_window_s: 60
+  pre_event_bars: 15
+
+models:
+  refit: monthly                      # [Q-22] SPEC 9.2
+  m2:                                 # SPEC 9.4
+    max_features: 25
+    min_events_per_feature: 20
+    gbm_min_samples: 2000
+    gbm_max_depth: 3
+    gbm_max_trees: 200
+    platt_below_samples: 1000
+    day_weight_cap: 5
+    ev_min_r: 0.10                    # [cal G3]
+    gate:
+      calibration_slope_min: 0.8
+      calibration_slope_max: 1.2
+      max_ece: 0.05
+      uplift_p: 0.05
+    demote_window: 100
+    psi_alert: 0.25
+  m3:                                 # SPEC 9.5, ALGORITHMS 3
+    ewma_lambda: 0.94
+    ewma_init_sessions: 20
+    symbol_mean_lookback_sessions: 250
+    shape_lookback_sessions: 60
+    bucket_minutes: 5
+    dm_test_p: 0.05
+    coverage:
+      one_sigma: 0.68
+      one_sigma_tolerance: 0.05
+      two_sigma: 0.95
+      two_sigma_tolerance: 0.03
+      sample_every_min: 30
+  m4:                                 # SPEC 9.6, ALGORITHMS 4
+    min_slippage_usd: 0.01
+    sigma_1m_multiple: 0.10           # [cal G8]
+    missing_quote_spread_usd: 0.02
+    participation_cap: 0.01
+    participation_window_min: 5
+    stage2_min_fills: 100
+    gate_cost_ratio: 1.25
+  m5:                                 # SPEC 9.7 [cal G4]
+    lookback_sessions: 252
+    amber:
+      vix_percentile: 0.80
+      vix_overnight_change_percentile: 0.90
+      spy_gap_z: 1.5
+      breadth_high: 0.80
+      breadth_low: 0.20
+    red:
+      vix_percentile: 0.975
+      spy_drop_sigma: 2.0
+      universe_halted_share: 0.10
+    validation_p: 0.05
+
+score:                                # SPEC 10, ALGORITHMS 6
+  weights: {S: 0.30, R: 0.25, N: 0.15, C: 0.15, G: 0.15}   # [cal G3]
+  source: {filed_or_agency: 1.0, company_ir: 0.8, named_wire: 0.6, single_outlet: 0.4, aggregator: 0.2}
+  recency:
+    full_within_min: 30
+    high_within_min: 120
+    values: {full: 1.0, high: 0.8, same_session: 0.6, overnight: 0.4}
+  novelty: {new: 1.0, update: 0.6}
+  corroboration: {two_primaries: 1.0, one_primary: 0.6, single_non_primary: 0.3, conflicting: 0.0}
+  clarity: {explicit: 1.0, clear: 0.7, mixed: 0.3, none: 0.0}
+  minimums: {PB1: 55, PB2_intraday: 60, PB2_next_open: 50, PB3: 45, DP1: 55}
+  single_non_primary_cap: 60
+  conflict_min_score: 50
+  overnight_entry_window_min: 60
+
+regime:                               # SPEC 11.1
+  risk_mult: {GREEN: 1.0, AMBER: 0.5, RED: 0.0}
+  pb3_amber_mult: 1.0
+  release_blackout_before_min: 15
+  release_blackout_after_min: 15
+  preopen_release_no_entry_min: 15
+  fomc:                               # [Q-24]
+    entries_end_et: "12:00"
+    flat_by_et: "13:45"
+
+health:                               # SPEC 11.2, TECH-DESIGN 5.2 and 8
+  bar_grace_ms: 1500
+  barrier_universe_share: 0.99
+  late_bar_s: 10
+  symbol_stale_s: 75
+  primary_stale_universe_share: 0.20
+  spy_stale_s: 120
+  failover_s: 30                      # needs capability second_feed
+  both_stale_s: 120
+  clock_skew_ms: 250
+  lag_s: 5
+  edgar_down_min: 5
+  recover_healthy_min: 10
+  recovery_healthy_s: 60
+  heartbeat_s: 15
+  external_alert_after_min: 2
+  no_trade_possible_halt_min: 3       # FREE-TIER-PLAN 6, used when halts_luld is absent
+
+levels:                               # SPEC 12.1, ALGORITHMS 8 [cal G3]
+  k_lo: 0.5
+  k_hi: 1.5
+  max_chase_fraction: 0.25
+  cost_floor_multiple: 8
+  structural_buffer_sigma: 0.1
+  tick_usd: 0.01
+  validity_min: {PB1: 5, PB2: 3, PB3: 5}
+
+playbooks:
+  max_spread_bps: 8                   # [cal G3]; needs capability quotes_nbbo
+  suspension:                         # SPEC 12.1 rule 11
+    window_trades: 40
+    interval: 0.90
+    method: t_interval                # mean + 1.645 * sd / sqrt(n) < 0 (ALGORITHMS 7)
+  pb1:                                # SPEC 12.2
+    window_from_open_min: 15
+    window_to_open_min: 120
+    horizon_min: 180
+    min_gap_pct: 0.02
+    min_gap_z: 1.0
+    vwap_side_bars: 3
+    min_rel_vol: 1.5
+    spy_against_sigma: 0.5
+    max_extension_sigma: 1.5
+    target1_mult: 1.5
+    target1_exit_fraction: 0.5
+    trail_mult: 1.0
+    grid:
+      min_gap_pct: [0.015, 0.02, 0.03]
+      min_rel_vol: [1.25, 1.5, 2.0]
+      target1_mult: [1.0, 1.5, 2.0]
+      window_to_open_min: [90, 120, 180]
+  pb2:                                # SPEC 12.3
+    intraday_from_open_min: 5
+    intraday_to_close_min: 60
+    next_open_from_open_min: 15
+    next_open_to_open_min: 60
+    horizon_min: 90
+    max_catalyst_age_min: 120
+    min_rel_vol: 2.0
+    min_bar_volume_mult: 1.5
+    max_bar_range_sigma: 0.75
+    target_mult: 1.5
+    time_stop_min: 90
+    grid:
+      min_rel_vol: [1.5, 2.0, 3.0]
+      max_catalyst_age_min: [60, 120]
+      target_mult: [1.5, 2.0]
+      max_bar_range_sigma: [0.5, 0.75, 1.0]
+  pb3:                                # SPEC 12.4
+    settle_after_release_min: 15
+    window_to_close_min: 120
+    horizon_min: 120
+    min_rel_vol: 1.25
+    max_extension_sigma: 1.5
+    target_mult: 1.5
+    time_stop_min: 120
+    max_open: 2
+    grid:
+      min_rel_vol: [1.0, 1.25, 1.5]
+      max_extension_sigma: [1.0, 1.5, 2.0]
+      target_mult: [1.5, 2.0]
+
+risk:                                 # SPEC 13.1, 13.2
+  risk_per_trade: 0.005               # [Q-08]
+  position_cap: 0.25                  # [A-2]
+  gross_exposure_cap: 1.0             # [A-2]
+  open_risk_cap: 0.015                # [Q-08] counted over intraday positions
+  max_open_positions: 4               # [Q-09]
+  max_entries_per_session: 5          # [Q-10]
+  entries_needing_nonnegative_session: [4, 5]
+  max_per_sector: 2                   # [Q-14]
+  max_per_industry_group: 1
+  correlation_group_threshold: 0.8
+  net_beta_cap: 0.75
+  min_trade_risk: 0.0005
+  level_mult:
+    L1: 0.5
+    L2:
+      - {ev_r_at_least: 0.30, mult: 1.0}
+      - {ev_r_at_least: 0.15, mult: 0.75}
+      - {ev_r_at_least: 0.10, mult: 0.5}
+  shorts_enabled: {SIM: true, BROKER_PAPER: true, ADVISORY: false}   # [Q-05]
+
+breakers:                             # SPEC 13.1, 13.4, ALGORITHMS 11
+  per_symbol_loss: 0.01
+  daily_halt: 0.02                    # [Q-11]
+  loss_streak_trades: 3               # [Q-11]
+  profit_lock: {enabled: true, level: 0.015}                 # [Q-12]
+  giveback: {enabled: true, arm: 0.010, trail: 0.005}        # [Q-12]
+  weekly:                             # [Q-13]
+    sessions: 5
+    level: 0.04
+    sit_out_sessions: 2
+    half_risk_while_at_or_below: 0.02
+  twenty_session: {sessions: 20, level: 0.08}                # [Q-13]
+  suspend_after:
+    daily_halts: 3
+    daily_halts_in_sessions: 10
+    weekly_trips: 2
+    weekly_trips_in_sessions: 20
+
+session:                              # SPEC 16 [Q-15]
+  premarket_job_et: "07:00"
+  brief_et: "08:00"
+  post_release_recheck_et: "08:45"
+  confirm_before_open_min: 15
+  entries_from_open_min: 5
+  exits_only_before_close_min: 30
+  eod_exit_before_close_min: 15
+  hard_flat_before_close_min: 5
+
+autonomy:                             # SPEC 14 [Q-31] [Q-32]
+  mode: {default: MANUAL, SIM: AUTO, BROKER_PAPER: AUTO, ADVISORY: MANUAL}
+  veto_window_s: 20
+  premarket_confirm: {SIM: auto, BROKER_PAPER: auto, ADVISORY: required}
+  escalators:                         # all optional and off by default
+    regime_amber_min_assisted: false
+    new_bundle_manual_first_trades: {enabled: false, trades: 20}
+    consecutive_losses_manual: {enabled: false, losses: 2}
+    planned_risk_min_assisted: {enabled: false, above: 0.004}
+    level_l1_min_assisted: false
+  attended_windows_et: []             # [Q-21] ADVISORY produces nothing until set
+
+gates:                                # SPEC 17
+  dev_share: 0.80
+  initial_train_share: 0.40
+  folds: 4
+  fold_share: 0.10
+  bootstrap_draws: 10000
+  power: {z_alpha: 1.645, z_beta: 0.842}
+  g2:
+    min_traded_events: 100
+    interval: 0.95
+    placebo_interval: 0.90
+    fdr_q: 0.10
+    placebo_matches: 3
+    placebo_window_sessions: 250
+    placebo_clear_sessions: 2
+  g3:
+    min_trades: 300
+    interval: 0.95
+    profit_factor: 1.3
+    max_drawdown: 0.08
+    worst_20_trade_run_r: -8
+  g4:
+    folds_with_pf_at_least_1: 3
+    min_fold_pf: 0.8
+    max_symbol_profit_share: 0.15
+    max_session_profit_share: 0.10
+    regime_slice_min_trades: 50
+  g5: {min_dsr: 0.95, max_pbo: 0.25, pbo_blocks: 16}         # needs-check against the cited papers
+  g6:
+    cost_multiple: 2
+    delay_bars: 1
+    human_profit_factor: 1.15
+    decision_delay: {median_s: 45, p90_s: 120}               # [cal G9] placeholder until measured
+    daily_gap_sigma: 3.0
+  g7: {profit_factor: 1.15, interval: 0.90}
+  g8:
+    min_sessions: 20
+    min_trades: 30
+    max_sessions: 60
+    signal_parity: 0.995
+    cost_ratio: 1.25
+  g9:
+    shadow_sessions: 20
+    ramp: [0.25, 0.5, 1.0]
+    ramp_sessions: 20
+    ramp_trades: 30
+    max_gap_r: 0.15
+    free_tier_ramp_ceiling: 0.5       # FREE-TIER-PLAN 8
+    free_tier_min_feed_agreement: 0.95
+  revalidation: quarterly
+  v1_clean_sessions: 40
+  g3_fail_freeze_weeks: 4
+
+daily_picks:                          # FREE-TIER-PLAN 7 [cal G3]
+  evening_run_after_close_min: 45
+  morning_check_et: "08:45"
+  entry_window_min: 30
+  hold_sessions: 5                    # [Q-49]
+  max_open: 5                         # [Q-49]
+  max_new_per_session: 5
+  open_risk_cap: 0.015                # [Q-48] counted over picks
+  long_only: true                     # [Q-50]
+  position_cap: 0.10                  # [Q-48]
+  product_exposure_cap: {DAILY: 0.5, INTRADAY: 0.5}          # [Q-48]
+  regime_mult: {GREEN: 1.0, AMBER: 0.5, RED: 0.0}               # ALGORITHMS 22, as PB1 [cal G3]
+  dp1_recency: 0.4                                              # ALGORITHMS 22
+  entry_limit_sigma: 0.5
+  stop_sigma: 1.5
+  cost: {min_usd: 0.01, bps: 5}       # [cal G8]
+  dp1:
+    min_abnormal_sigma: 1.0
+    min_volume_mult: 1.5
+    volume_lookback_sessions: 20
+    min_abs_surprise_pct: 5.0         # surprise-only family
+  dp2:
+    max_features: 30
+    top_k: 5
+    min_score_percentile: 0.90
+    horizon_sessions: 5
+    winsor_percentiles: [0.01, 0.99]
+    days_since_earnings_cap: 63
+
+free_tier:                            # FREE-TIER-PLAN 4, 6
+  watchlist_slots: 29
+  reserved_symbols: [SPY]
+  min_single_exchange_completeness: 0.90
+  history_delay_min: 15
+
+alerts:                               # UI-SPEC 8 [Q-33]
+  p1_repeat_s: 60
+  p1_escalate_to_voice_after_repeats: 1
+  toast_s: 5
+  dispatch_target_s: 3
+
+latency_targets:                      # SPEC 20.1, UI-SPEC 12
+  features_ms: 1000
+  recommendation_ms: 2000
+  to_ui_ms: 1000
+  approve_round_trip_ms: 500
+  edgar_event_s: 60
+  extraction_s: 120
+  ui_interaction_ms: 100
+  stream_heartbeat_s: 5
+  stream_dead_after_s: 12
+  resync_s: 3
+
+retention:                            # DATA-MODEL 10 [Q-45]
+  operational_bar_sessions: 10
+  outbox_days_online: 7
+  audit_years_min: 7
+
+ui:                                   # UI-SPEC 5.1
+  feed_state:
+    live_max_age_s: 10
+    delayed_max_age_s: 120
+
+# Sections hashed into the strategy bundle (TECH-DESIGN 12). Every other section is a deployment or runtime setting.
+bundle_sections: [universe, events, extraction, features, models, score, regime, levels, playbooks,
+                  risk, breakers, session, gates, daily_picks, free_tier]

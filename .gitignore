@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.import_linter_cache/
+*.egg-info/
+
+# Build outputs and local data
+build/
+dist/
+data/
+logs/
+
+# Web
+node_modules/
+web/dist/
+
+# Secrets never live in the repository (AGENTS 3 rule 2)
+.env
+.env.*
+*.pem
+*.key
+
+# OS
+.DS_Store

@@ -1,0 +1,517 @@
+# TASKS v3 — Work Packages
+
+- Status: draft v3.0, 2026-11-29. Source: `FUNCTIONAL-REQUIREMENTS.md` (FR ids), `SPEC.md` (§), and the technical files named on each task's "Reads" line.
+- Written for a coding agent. Read `AGENTS.md` first; §7 there says how to do one task.
+- Tasks are grouped by area in this file. The order to build in is `FREE-TIER-PLAN.md` §11, and `TASK-STATUS.md` lists the tasks in that order.
+- A task starts when each dependency is `done`, or `agent_done` where only an owner step remains that the task does not need.
+- **Build order:** the free-tier build follows `FREE-TIER-PLAN.md` §11, which re-orders the tasks below and narrows some of them (§13 there). Task ids and content stay in this file.
+- No task builds live order routing. That is out of scope (`SPEC.md` §26).
+- No durations are given. The builder is the owner with an AI coding assistant ⟨Q-42 ✓⟩, so tasks run one at a time in the order listed, and build time is forecast after M1. Gate-imposed waiting times are in `SPEC.md` §24.
+
+## How to read a task
+
+```text
+- **T-x.y** Title. Deps: … Done: what must be true. FR: requirements it delivers.
+  - Phase · Type · Depth · Reads   build phase; who does it; reasoning depth; sections to read first
+  - Free tier              how the task is narrowed while on free data (from the free-tier plan)
+  - Build                  files and modules to create or change
+  - Steps                  the order of work
+  - Tests                  tests to write first (golden vectors GV-nn, golden sessions GS-nn, properties P-nn, flows E2E-nn)
+  - Verify                 the command that proves it from a clean checkout
+```
+
+`Phase` is the build phase from `FREE-TIER-PLAN.md` §11; work in that order. `Type`: **agent** (a coding agent can finish it), **owner** (only the owner can), **both** (the two parts are listed). `Depth`: **high** needs the strongest reasoning model; **normal** does not (`PROMPT-BUILD-AGENT.md` §5). Paths follow `TECH-DESIGN.md` §3.
+
+## M0 — Decisions and discovery
+
+- **T-0.1** Answer the blocking questions in `QUESTIONS.md`. *Deps:* none. *Done:* every question with "Needed by M0" has an answer, and the tagged values in the spec set are updated (complete 2026-11-29: all twelve answered). *FR:* FR-15.5.
+  - Phase: Done · Type: owner · Depth: normal · Reads: `QUESTIONS.md`
+  - Verify: no M0 row in `QUESTIONS.md` has an empty answer.
+- **T-0.2** Verify vendor facts and open evaluation accounts. *Deps:* T-0.1. *Done:* every fact about a chosen vendor is marked verified with source and date; evaluation accounts exist on monthly billing (`INTEGRATIONS.md` §13). *FR:* FR-22.2.
+  - Phase: F0 (owner) · Type: both · Depth: normal · Reads: `INTEGRATIONS.md` (all), `AGENTS.md` §5
+  - Free tier: Verify only the free sources of §5; open the free accounts.
+  - Agent: re-read each chosen vendor's current documentation and pricing page; replace `[web-checked]` and `[needs-check]` labels with `[verified date: URL]`; settle the items in `INTEGRATIONS.md` §14; list exactly which accounts and plans the owner must open.
+  - Owner: open the accounts on monthly billing; place credentials in the secret store.
+  - Build: updated labels in `INTEGRATIONS.md` and in the plan's free-source table; `docs/compliance/accounts-needed.md` listing each free account to open.
+  - Tests: none; this is a documentation task and the Verify check is its test.
+  - Verify: `grep -c "web-checked\|needs-check" INTEGRATIONS.md` is zero for the chosen vendors' rows.
+- **T-0.3** UX discovery and visual direction. *Deps:* T-0.1. *Done:* three visual directions shown; one chosen and recorded (complete 2026-11-29: Terminal chosen; see `DESIGN-SYSTEM.md`). *FR:* FR-18.1.
+  - Phase: Done · Type: both · Depth: normal · Reads: `UI-SPEC.md` §15, `DESIGN-SYSTEM.md`
+  - Build: none; complete.
+  - Tests: none.
+  - Owner: chose direction A · Terminal on 2026-11-29.
+  - Verify: `QUESTIONS.md` Q-37 holds the chosen direction.
+- **T-0.4** Licensing and compliance checklist. *Deps:* T-0.1. *Done:* permitted use and subscriber status recorded for each vendor; open legal questions listed. *FR:* FR-17.6.
+  - Phase: F0 (owner) · Type: both · Depth: normal · Reads: `SPEC.md` §21, `INTEGRATIONS.md` §9, §14
+  - Agent: write `docs/compliance/vendor-terms.md` with, per vendor, the terms URL, permitted use for a non-professional individual, display and redistribution limits, and what changes with more users.
+  - Owner: confirm each entry; decide what needs a lawyer.
+  - Build: `docs/compliance/vendor-terms.md`.
+  - Tests: none; documentation task.
+  - Verify: the file has a row for every vendor in the chosen tier.
+
+## M1 — Foundation
+
+- **T-1.1** Repository, continuous integration, and the check tools. *Deps:* T-0.1. *Done:* a change merges through automated tests; the traceability, literal, and guard checks run in CI; `make check` skips stages whose source does not exist yet. Deployment, the restore drill, and the market-hours deploy rule are in T-10.8. *FR:* FR-16.8, FR-16.13, FR-17.3.
+  - Phase: F0 · Type: both · Depth: normal · Reads: `TECH-DESIGN.md` §2, §3, §4, §12, §13, §17, §19; `TEST-PLAN.md` §3; `AGENTS.md` §4
+  - Free tier: Local development and continuous integration only. Deployment, the restore drill, and the market-hours deploy rule move to T-10.8.
+  - Build: repository skeleton per `TECH-DESIGN.md` §3; `Makefile` with every target in `AGENTS.md` §4 (a target whose source does not exist yet prints "not built yet" and succeeds); `pyproject.toml`, `uv.lock`; `.github/workflows/ci.yml`; `tools/check_traceability.py`, `tools/check_live_hosts.py`, `tools/check_literals.py`; `config/forbidden_hosts.txt`; `docs/spec/` (a copy of this folder, including `config/defaults.yaml`); `docs/STACK-VERSIONS.md`.
+  - Steps: 1) skeleton and lockfile; 2) lint, type, and test jobs; 3) the three tools, each with tests of its own; 4) import-linter contract for the module order of `TECH-DESIGN.md` §4; 5) the CI workflow.
+  - Tests: `tests/tools/test_traceability.py`, `test_live_hosts.py` (a planted host fails), `test_literals.py` (a planted `0.005` in `src/` fails).
+  - Owner: create the repository. The agent's part does not wait for it: everything above runs locally.
+  - Verify: `make setup && make check && make guard && make trace`
+- **T-1.2** Core package, data model and migrations, audit log. *Deps:* T-1.1. *Done:* every table marked [T] or [A] in `DATA-MODEL.md` carries those keys; altering an audit row is detected by chain verification; append-only tables reject updates. *FR:* FR-16.9, FR-17.8.
+  - Phase: F0 · Type: agent · Depth: normal · Reads: `DATA-MODEL.md` (all); `TECH-DESIGN.md` §9, §11–§13, §19, §21, §22; `ALGORITHMS.md` §9, §19 (GV-12), §23
+  - Build: `src/tc/core/{types,time,calendar,clock,config,ids,reasons,errors,blobstore}.py`; `config/defaults.yaml`, copied from `docs/spec/config/defaults.yaml` (do not retype it); `db/migrations/0001_initial.py`; `src/tc/core/audit.py`.
+  - Steps: 1) core types and enums exactly as §9; 2) `Clock` implementations and `Calendar` over `exchange_calendars`; 3) `Settings` model and loader; 4) first migration from `DATA-MODEL.md`; 5) append-only triggers; 6) hash-chained audit writer and verifier; 7) local-folder `BlobStore`.
+  - Tests: `tests/core/` for time helpers (GV-12), loading `config/defaults.yaml` into `Settings`, id ordering; `tests/integration/test_schema.py` for the append-only triggers and `DATA-MODEL.md` §11 rule 6. Rule 8 is tested in T-5.5, where the API exists.
+  - Verify: `make db-reset && make test k="core or schema"`
+- **T-1.3** Identity, sessions, and roles. *Deps:* T-1.1. *Done:* sign-in needs a passkey or one-time code; a sensitive action demands re-authentication; a reviewer role cannot approve. *FR:* FR-17.1, FR-17.2.
+  - Phase: F0 · Type: both · Depth: normal · Reads: `SPEC.md` §21.1; `TECH-DESIGN.md` §19; `API.md` §1, §4 (roles)
+  - Free tier: Google sign-in restricted to the owner.
+  - Build: `src/tc/api/auth.py` (`IdentityProvider` adapter, `Principal`, role checks, re-authentication claim check); a local development identity stub.
+  - Tests: `tests/api/test_auth.py` — missing token, wrong tenant, each role against each command type, stale re-authentication.
+  - Owner: choose and configure the identity provider ⟨Q-44⟩.
+  - Verify: `make test-fr fr=FR-17.1 && make test-fr fr=FR-17.2`
+- **T-1.4** Design system, application shell, status bar, command palette, kill-switch control. *Deps:* T-0.3, T-1.3. *Done:* components use tokens only; the status bar is on every view; every action is reachable by keyboard; press-and-hold triggers the kill control. *FR:* FR-18.1, FR-18.2, FR-18.3, FR-18.4, FR-18.9.
+  - Phase: F0 · Type: agent · Depth: normal · Reads: `DESIGN-SYSTEM.md` (all); `UI-SPEC.md` §4, §5, §10, §11; `TECH-DESIGN.md` §18; `design/reference/`
+  - Build: `web/` scaffold; `web/src/tokens/tokens.css`; every component in `DESIGN-SYSTEM.md` §5 under `web/src/ds/` with a test and a story; `web/src/shell/` (status bar, alert centre, command palette, kill switch, router for the seven views).
+  - Steps: 1) tokens; 2) primitives (`Panel`, `Button`, `Chip`, `MetricCell`, `StatusCell`); 3) composite components; 4) shell and routing; 5) keyboard map of `UI-SPEC.md` §10.1; 6) a lint that forbids literal colours and sizes in `web/src` outside `tokens/`.
+  - Tests: component tests per component; a contrast test that recomputes the ratios in `DESIGN-SYSTEM.md` §2.1; keyboard-reachability test.
+  - Verify: `make web-test`
+- **T-1.5** API schemas, contract server, and a clickable prototype of every view on labeled sample data. *Deps:* T-1.4. *Done:* all seven views navigable with the SAMPLE label against the contract server; the five scripted usability tasks run with the owner; findings logged. *FR:* FR-18.5, FR-16.12, FR-16.14, FR-18.2, FR-18.4.
+  - Phase: F0 · Type: both · Depth: normal · Reads: `API.md` (all); `UI-SPEC.md` §6, §7, §15; `TECH-DESIGN.md` §5.5, §18; `TEST-PLAN.md` §7
+  - Build: `src/tc/api/schemas.py` (every shape in `API.md`); `src/tc/api/sample/` (a contract server that serves `API.md` from `fixtures/sample_session/` and plays a scripted stream, accepting commands with scripted results); `docs/openapi.json`; `web/src/api/` generated client; `web/src/stream/`; `web/src/state/`; first versions of all views in `web/src/views/`.
+  - Steps: 1) schemas and OpenAPI snapshot test; 2) the sample session exactly as listed in `TEST-PLAN.md` §13; 3) contract server; 4) stream client with resume and resync; 5) views, Cockpit first; 6) `make dev`.
+  - Tests: `tests/api/test_openapi_snapshot.py`; stream resume test; view tests for U-1, U-2, U-5 (`UI-SPEC.md` §14); E2E-01, E2E-02, E2E-10 against the contract server.
+  - Owner: usability round 1.
+  - Verify: `make dev` then `make e2e`
+- **T-1.6** Market-data adapter on the free tier: live bars, quotes, status, and history. *Deps:* T-0.2, T-1.2. *Done:* on recorded responses the free provider ingests a full session for a 30-symbol watchlist with source, exchange time, and first-seen time; `spread_bps` is returned, or null with a reason; halt state comes from the status feed when `halts_luld` is present, and from the 3-minute no-trade rule otherwise; swapping a vendor touches only its adapter. The second feed is upgrade step U4. *FR:* FR-2.1, FR-2.2, FR-2.3, FR-22.1.
+  - Phase: F1 · Type: both · Depth: normal · Reads: `SPEC.md` §6.1; `TECH-DESIGN.md` §10; `DATA-MODEL.md` §4; `FREE-TIER-PLAN.md` §4, §6; `INTEGRATIONS.md` §3; the vendor's current documentation
+  - Free tier: One provider: Alpaca Basic (single-exchange stream, delayed consolidated history) plus the sample provider. The second-feed half moves to U4.
+  - Build: `src/tc/data/providers/{base,alpaca,sample}.py`; `src/tc/data/ingest/live.py` (buffers, write-through to `bar_1m` and Parquet); `src/tc/data/spread.py`; `src/tc/data/status.py` (halt state, including the 3-minute rule of `FREE-TIER-PLAN.md` §6).
+  - Steps: 1) protocols, including the `feed` argument of `get_bars`; 2) `SampleMarketDataProvider`; 3) `tools/capture/` script for the vendor, run once by the owner; 4) the vendor adapter against those recordings, including reconnect and rate limit; 5) live ingest with source, exchange time, and first-seen time, using the source names of `DATA-MODEL.md` §4; 6) status handling, with the 3-minute rule when `halts_luld` is absent.
+  - Tests: `tests/data/test_providers_*.py` on recordings; `test_spread.py`; an adapter-swap test that runs ingest with a third fake provider and no other change.
+  - Owner: run the capture script once with the free account's key, so that real responses are recorded with the key removed. Until then the adapter is built against the vendor's documented response shapes and marked `agent_done`.
+  - Verify: `make test k="providers or ingest or spread"`
+- **T-1.7** History backfill, corporate actions, and the exchange calendar. *Deps:* T-1.6. *Done:* coverage report shows every eligible symbol-day present or explained; point-in-time adjustment verified on a split; an early-close day produces a shifted schedule. *FR:* FR-2.4, FR-2.5, FR-2.6.
+  - Phase: F1 · Type: agent · Depth: normal · Reads: `SPEC.md` §6.1, §6.2; `DATA-MODEL.md` §3, §9
+  - Build: `src/tc/data/backfill.py`; `src/tc/data/adjust.py`; `src/tc/data/store.py` (Parquet readers that apply adjustments on read, as of a date); `src/tc/jobs/backfill.py`; `docs/reports/coverage.md` generator.
+  - Tests: split and dividend adjustment as of dates before and after; calendar with early close (GV-12); coverage report on a fixture with planted gaps.
+  - Verify: `make test k="backfill or adjust or calendar"`
+- **T-1.8** Data-quality monitor, nightly reconcile, and the two-feed bake-off. *Deps:* T-1.6. *Done:* a planted cross-feed difference and a planted bad tick are both caught; first-print and final data are stored side by side; a ten-session bake-off report is published and a primary feed chosen. *FR:* FR-2.7, FR-2.8, FR-22.2.
+  - Phase: F3 · Type: both · Depth: normal · Reads: `SPEC.md` §6.3; `INTEGRATIONS.md` §3, §13
+  - Free tier: Completeness and bad-tick checks only. The cross-feed check and bake-off move to U4.
+  - Build: `src/tc/data/quality.py`; `src/tc/jobs/nightly_reconcile.py`; `tools/bakeoff/` (record both feeds, compare completeness, latency, agreement); `docs/reports/bakeoff.md`.
+  - Tests: completeness, cross-feed tolerance, bad-tick quarantine, both versions retained.
+  - Owner: let the bake-off run ten sessions; choose the primary from the report.
+  - Verify: `make test k=quality` and `make bakeoff-report`
+- **T-1.9** Universe service. *Deps:* T-1.7. *Done:* point-in-time membership query passes on known additions and removals; liquidity filter output reported with the count of passing names; a planted source disagreement and a planted removal are handled. *FR:* FR-1.1, FR-1.2, FR-1.3, FR-1.4, FR-1.5.
+  - Phase: F1 · Type: agent · Depth: normal · Reads: `SPEC.md` §5; `DATA-MODEL.md` §3; `INTEGRATIONS.md` §9
+  - Free tier: Fund holdings files for today's membership; unofficial history for backtests, flagged.
+  - Build: `src/tc/data/providers/{constituents_fmp,holdings_files}.py`; `src/tc/data/universe.py`; `src/tc/jobs/universe_daily.py`.
+  - Tests: membership as of dates around a known add and remove; each reason code in `DATA-MODEL.md` §3; context-symbol rejection.
+  - Verify: `make test-fr fr=FR-1.1 && make test k=universe`
+- **T-1.10** Observability, clock monitoring, and the external heartbeat. *Deps:* T-1.1. *Done:* a planted mismatch raises an alert with a trace; stopping the engine triggers the external alert within 2 minutes; planted clock skew degrades health. *FR:* FR-16.6, FR-16.7, FR-16.11.
+  - Phase: F3 · Type: both · Depth: normal · Reads: `SPEC.md` §20.4; `TECH-DESIGN.md` §16
+  - Build: `src/tc/core/telemetry.py`; `src/tc/engine/heartbeat.py`; `src/tc/core/clocksync.py`; dashboards and alert rules in `infra/`.
+  - Tests: metric and log field presence; skew detection with a fake time source; heartbeat writer.
+  - Owner: set up the external monitor account.
+  - Verify: `make test k="telemetry or heartbeat or clocksync"`
+
+## M2 — Events
+
+- **T-2.1** EDGAR adapter, Item and form parsers, and filing backfill. *Deps:* T-1.2. *Done:* new filings recorded within the latency target on a live test; an Item 9.01-only filing stored ineligible with reason; request rate and identification within the SEC's published rules; coverage report produced. *FR:* FR-3.1, FR-3.2, FR-3.9, FR-22.3.
+  - Phase: F1 · Type: agent · Depth: normal · Reads: `SPEC.md` §7.1, §7.3; `INTEGRATIONS.md` §6; current SEC developer pages; `DATA-MODEL.md` §5
+  - Build: `src/tc/events/providers/edgar.py` (rate limiter, identification header from configuration, feed poller, document fetch); `src/tc/events/parsers/{form8k,form4,sc13d}.py`; `src/tc/events/store.py`; `src/tc/jobs/backfill_filings.py`.
+  - Tests: parsers on stored sample documents for every Item in `SPEC.md` §7.3; rate-limit test with a fake clock; routine-filing reasons.
+  - Verify: `make test k="edgar or form8k or form4 or sc13d"`
+- **T-2.2** Earnings adapter, avoidance calendar, and backfill. *Deps:* T-0.2, T-1.9. *Done:* calendar and result records carry source and as-of time; the avoidance calendar marks the right sessions on fixtures for after-close, before-open, and unknown dates. *FR:* FR-3.3, FR-3.4, FR-3.9.
+  - Phase: F1 · Type: agent · Depth: normal · Reads: `SPEC.md` §7.2; `INTEGRATIONS.md` §5
+  - Free tier: Free calendar tier plus EDGAR timing; guidance parsed from the 8-K exhibit.
+  - Build: `src/tc/events/providers/earnings_*.py`; `src/tc/events/earnings.py` (calendar, results, guidance mapping to `EARN_GUIDE_UP/DOWN`); `src/tc/events/avoidance.py`.
+  - Tests: avoidance for after-close, before-open, unknown within 3 sessions, stale row; guidance direction mapping from structured ranges.
+  - Verify: `make test-fr fr=FR-3.4 && make test k=earnings`
+- **T-2.3** News adapter, de-duplication, novelty, and backfill. *Deps:* T-0.2, T-1.2. *Done:* a five-outlet story yields one canonical record and four duplicates; an undated item is ineligible. *FR:* FR-3.5, FR-3.6, FR-3.9.
+  - Phase: Upgrade U5 · Type: agent · Depth: normal · Reads: `SPEC.md` §7.4; `INTEGRATIONS.md` §4
+  - Free tier: Deferred to U5; the free news feed is stored as context only.
+  - Build: `src/tc/events/providers/news_*.py`; `src/tc/events/news.py` (normalization, dedupe key, novelty).
+  - Tests: dedupe across outlets and across the 24-hour boundary; missing-field ineligibility.
+  - Verify: `make test k=news`
+- **T-2.4** Macro calendar adapter and backfill. *Deps:* T-1.2. *Done:* scheduled releases load from agency sources with tier and time; actual values recorded after release. *FR:* FR-3.7, FR-3.9.
+  - Phase: F1 · Type: agent · Depth: normal · Reads: `SPEC.md` §7.5; `INTEGRATIONS.md` §8
+  - Build: `src/tc/events/providers/{bls,fomc,ism_rule,macro_vendor}.py`; `src/tc/events/macro.py`.
+  - Tests: schedule parsing on stored files; the ISM date rule across a year with holidays; cross-check disagreement raises a data-quality event.
+  - Verify: `make test k=macro`
+- **T-2.5** Extraction service. *Deps:* T-2.1, T-2.2, T-2.3. *Done:* parser values win over model values; a fabricated quote causes its field to be discarded; a replay makes no model call; an abstain makes the event ineligible. *FR:* FR-4.1, FR-4.2, FR-4.3, FR-4.4.
+  - Phase: F1 · Type: agent · Depth: high · Reads: `SPEC.md` §8; `INTEGRATIONS.md` §11; `DATA-MODEL.md` §5; the language-model vendor's current documentation
+  - Free tier: Tiers A and B only; the Tier C path is built behind its interface and left off.
+  - Build: `src/tc/events/extraction/{tier_a,tier_b,tier_c,schema,evidence,service}.py`; `src/tc/events/providers/llm_*.py`; prompts under `src/tc/events/extraction/prompts/` with versions.
+  - Steps: 1) the per-family schemas of `ALGORITHMS.md` §21; 2) Tier A and B; 3) evidence check (verbatim substring after whitespace normalization); 4) Tier C through `LLMProvider` with schema-constrained output; 5) abstain handling; 6) immutable storage and replay path; 7) batch path for backfill.
+  - Tests: with `fake_llm` — precedence of tiers, fabricated quote, malformed output, declined response, replay makes zero calls.
+  - Verify: `make test-fr fr=FR-4.2 && make test k=extraction`
+- **T-2.6** Gold sets, labeling tool, and the extraction accuracy gate. *Deps:* T-2.5. *Done:* at least 150 labeled documents per candidate family; accuracy report per field; an ungated version's outputs are not eligible. *FR:* FR-4.5, FR-4.6.
+  - Phase: Upgrade U7 · Type: both · Depth: normal · Reads: `SPEC.md` §8.3; `UI-SPEC.md` §6.4
+  - Free tier: Deferred to U7; parser accuracy is checked on a small hand-labeled sample instead.
+  - Build: `src/tc/events/extraction/gate.py` (precision and recall per field, leakage comparison); label API and commands; `docs/reports/extraction-<family>.md` generator.
+  - Tests: gate arithmetic on a hand-built confusion table; an ungated version stays ineligible.
+  - Owner: label the documents ⟨Q-19⟩.
+  - Verify: `make test k="extraction_gate"`
+- **T-2.7** Event families, the availability rule, and broken-catalyst detection. *Deps:* T-2.5. *Done:* a backfilled record is invisible before its event time plus allowance; a research-only family produces no recommendation; a reversing record triggers a catalyst-break event. *FR:* FR-3.8, FR-4.7, FR-4.8.
+  - Phase: F1 · Type: agent · Depth: high · Reads: `SPEC.md` §7.1, §7.6, §8.4; `ALGORITHMS.md` §18
+  - Build: `src/tc/events/families.py`; `src/tc/events/availability.py`; `src/tc/events/catalyst_break.py`; insider-cluster detector.
+  - Tests: GV-18; family mapping table; each break condition; cluster definition boundaries.
+  - Steps: 1) family mapping from the fields of `ALGORITHMS.md` §21; 2) availability function for live and backfilled records; 3) append-only classification writer, latest row in force; 4) broken-catalyst detector over superseding records, halts, and opposite catalysts; 5) insider-cluster detector over Form 4 rows.
+  - Verify: `make test k="families or availability or catalyst_break"`
+- **T-2.8** Events view. *Deps:* T-1.5, T-2.5. *Done:* calendar, inbox, and review queue work on real data; an abstained item shows the document with evidence highlighted and can be accepted or corrected. *FR:* FR-20.4, FR-4.4.
+  - Phase: F3 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.4; `API.md` §2, §4
+  - Build: `web/src/views/events/`; API read models for events, calendar, review queue.
+  - Tests: E2E-11; component tests for evidence highlighting.
+  - Verify: `make web-test && make e2e`
+- **T-2.9** Premise pre-screens on daily bars. *Deps:* T-1.7, T-1.9, T-2.2, T-2.7. *Done:* for each hypothesis with a daily analogue, a written prediction and the pre-screen result are recorded; build priority is set from them. *FR:* FR-14.15.
+  - Phase: F1 · Type: both · Depth: high · Reads: `SPEC.md` §9.8, §12.2, §12.3
+  - Build: `src/tc/research/prescreen.py`; `docs/hypotheses/H1.md`, `H2.md` with the prediction written before the run.
+  - Tests: abnormal-return arithmetic on a hand-built example; point-in-time membership is used.
+  - Owner: write or approve each prediction; decide priority from the result.
+  - Steps: 1) the owner writes or approves the prediction; 2) build the point-in-time daily dataset; 3) run the abnormal-return study for days 0 to +5; 4) record the result beside the prediction; 5) set build priority.
+  - Verify: `make test k=prescreen`
+
+## M3 — Features and base models
+
+- **T-3.1** Feature registry, shared definitions, null policy, and the no-lookahead and replay tests. *Deps:* T-1.7, T-2.7. *Done:* fixture features equal hand-computed values; an unregistered input fails Gate 0; a planted future timestamp fails the run; two runs match exactly. *FR:* FR-5.1, FR-5.2, FR-5.3, FR-5.4.
+  - Phase: F1 · Type: agent · Depth: high · Reads: `SPEC.md` §6.4; `ALGORITHMS.md` §2
+  - Build: `src/tc/features/{registry,definitions,service}.py`; `fixtures/` generators of `TEST-PLAN.md` §4; `FutureGuardStore`.
+  - Tests: GV-01, GV-02, GV-05; every feature id's null and warm-up behaviour; `FutureGuardStore` raises on a planted future read at the feature-service level. P-05 and P-12 are tested in T-4.4, where the engine exists.
+  - Steps: 1) registry entries with id, version, inputs, null policy, and required capabilities; 2) each definition of `ALGORITHMS.md` §2 as a pure function over a bar window; 3) `FeatureService` over `FutureGuardStore`; 4) the shared fixtures; 5) the Gate 0 check that rules and models read only registered ids.
+  - Verify: `make golden && make test k=features`
+- **T-3.2** M3 volatility: benchmark, HAR model, intraday shape, coverage report. *Deps:* T-3.1. *Done:* `sigma_H` served for every symbol and minute; model-gate result and coverage published; benchmark returned and flagged when the model fails. *FR:* FR-6.3.
+  - Phase: F1 · Type: agent · Depth: high · Reads: `SPEC.md` §9.2, §9.5; `ALGORITHMS.md` §3
+  - Build: `src/tc/models/vol/{rv,benchmark,har,shape,service,gate}.py`.
+  - Tests: GV-03, GV-04; fold-local fitting; fallback flag; coverage arithmetic.
+  - Steps: 1) realized variance per session; 2) benchmark forecast; 3) HAR fit per liquidity tercile on walk-forward folds; 4) intraday shape; 5) `sigma_H` service with the fallback flag; 6) gate report with QLIKE, the comparison test, and coverage.
+  - Verify: `make golden && make test k=vol`
+- **T-3.3** M4 cost model, stage 1, with spread statistics and the participation cap. *Deps:* T-3.1. *Done:* `cost_ps` served per symbol and time of day from the stage-1 formula. *FR:* FR-6.4.
+  - Phase: F1 · Type: agent · Depth: normal · Reads: `SPEC.md` §9.6; `ALGORITHMS.md` §4
+  - Build: `src/tc/models/cost/{stage1,participation,service}.py`.
+  - Tests: GV-06; missing-quote default; participation cap.
+  - Verify: `make golden && make test k=cost`
+- **T-3.4** M5 regime: calendar layer, statistical layer, breadth. *Deps:* T-2.4, T-3.1. *Done:* a 10:00 release blocks a 09:50 signal; a RED regime does not ease within a session; percentile thresholds computed point-in-time. *FR:* FR-8.1, FR-8.2.
+  - Phase: F2 · Type: agent · Depth: normal · Reads: `SPEC.md` §9.7, §11.1; `ALGORITHMS.md` §5
+  - Build: `src/tc/models/regime/{calendar_layer,stat_layer,service}.py`.
+  - Tests: each trigger; evaluation order; P-10; blackout window arithmetic.
+  - Verify: `make test-fr fr=FR-8.1 && make test k=regime`
+- **T-3.5** Hypothesis registry with written predictions, experiment log, dataset snapshots, model registry. *Deps:* T-1.2. *Done:* a test without a hypothesis record is refused; run counts are available to the gate runner; model artifacts are immutable. *FR:* FR-14.1, FR-14.2, FR-6.5.
+  - Phase: F1 · Type: agent · Depth: normal · Reads: `SPEC.md` §9.2, §9.8; `DATA-MODEL.md` §6, §9
+  - Build: `src/tc/research/{hypothesis,experiment,snapshot}.py`; `src/tc/models/registry.py`; `tc` command-line entry point.
+  - Tests: refusal without a record or prediction; trial counting; snapshot hash stability; artifact immutability.
+  - Verify: `make test k="hypothesis or experiment or snapshot or registry"`
+- **T-3.6** Event-study engine: raw reactions, intervals, placebo framework, multiple-testing correction. *Deps:* T-3.2, T-3.3, T-3.5, T-2.6. *Done:* a raw-reaction report per candidate family with bootstrap intervals and the adjusted decision; the traded-result and placebo parts run against a stub trade simulator, ready for T-4.5. *FR:* FR-6.1, FR-14.3.
+  - Phase: F1 · Type: agent · Depth: high · Reads: `SPEC.md` §9.3; `ALGORITHMS.md` §16, §17
+  - Build: `src/tc/research/event_study/{abnormal,bootstrap,placebo,fdr,report}.py`.
+  - Tests: GV-15; bootstrap reproducibility with a seed; placebo matching on a hand-built case.
+  - Steps: 1) abnormal-return calculator; 2) session-block bootstrap with a recorded seed; 3) multiple-testing correction across registered tests; 4) placebo matcher; 5) trade-simulator interface with a stub; 6) report writer to `gate_result` and Markdown.
+  - Verify: `make golden && make test k=event_study`
+- **T-3.7** Research view, first version. *Deps:* T-1.5, T-3.5. *Done:* hypotheses show prediction beside result; event-study reports and the experiment log are browsable. *FR:* FR-20.3.
+  - Phase: F3 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.6; `API.md` §2
+  - Build: `web/src/views/research/`; research read models in `src/tc/api/`.
+  - Tests: view tests for prediction beside result and trial counts.
+  - Verify: `make web-test`
+- **T-3.8** Shock-day registry. *Deps:* T-1.7. *Done:* the data-defined shock sessions are computed, and the dated event registry is compiled with a public source for each entry. *FR:* FR-14.16.
+  - Phase: F2 · Type: both · Depth: normal · Reads: `SPEC.md` §17.5
+  - Build: `src/tc/research/shock.py`; `config/shock_registry.yaml`.
+  - Agent: compute the data-defined set; draft registry entries, each with a public source URL.
+  - Owner: review the registry entries.
+  - Tests: a fixture with one planted extreme session is selected by each data rule; every registry entry has a date, a label, and a source URL.
+  - Verify: `make test k=shock`
+
+## M4 — Strategy core
+
+- **T-4.1** Catalyst Quality Score. *Deps:* T-2.7. *Done:* the worked example scores 100, and 94 with the filing alone; a score without its breakdown is rejected; conflicting catalysts block a trade. *FR:* FR-7.1, FR-7.2, FR-7.3, FR-7.4.
+  - Phase: F2 · Type: agent · Depth: normal · Reads: `SPEC.md` §10; `ALGORITHMS.md` §6
+  - Build: `src/tc/events/quality_score.py`; `src/tc/events/attach.py` (attachment, primary selection, conflict).
+  - Tests: GV-07; freshness windows; tie-break; conflict.
+  - Verify: `make golden && make test k="quality_score or attach"`
+- **T-4.2** Playbooks PB1, PB2, PB3 with common rules, signal episodes, and level construction. *Deps:* T-3.2, T-3.3, T-3.4, T-4.1. *Done:* each playbook and variant matches a hand-verified fixture to the cent; six consecutive true bars yield one recommendation; the regime matrix and automatic suspension hold in tests. *FR:* FR-9.1, FR-9.2, FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-23.2.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `SPEC.md` §12, §11.1; `ALGORITHMS.md` §7, §8
+  - Build: `src/tc/strategy/{pb1,pb2,pb3,common,episodes,levels,suspension}.py`.
+  - Steps: 1) `levels.py` first, against GV-08a–d; 2) condition evaluators with stable ids; 3) episodes; 4) each playbook; 5) suspension rule.
+  - Tests: GV-08a–d; one test per rule condition at its threshold boundary; episode uniqueness; the signal and level steps of WS-01, WS-02, and WS-03 from hand-built `RuleContext` fixtures; a rule whose required capability is missing is disabled with its reason. Full sessions run in T-4.4.
+  - Verify: `make golden && make test k=strategy`
+- **T-4.3** Risk gate: sizing, caps, concentration, breakers, locks, per-venue ledgers. *Deps:* T-4.2, T-1.9, T-2.2. *Done:* the worked example sizes to 124 shares and $190.96; each limit in `SPEC.md` §13.1 is exercised by a test that trips it; an index removal exits its position; an earnings-avoidance block names its reason. *FR:* FR-10.1, FR-10.2, FR-10.3, FR-10.4, FR-10.5, FR-10.6, FR-10.7, FR-10.8, FR-10.11, FR-1.4, FR-3.4, FR-2.3.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `SPEC.md` §13; `ALGORITHMS.md` §9, §10, §11; `DATA-MODEL.md` §7; `TECH-DESIGN.md` §11, §22; `FREE-TIER-PLAN.md` §7.3
+  - Build: `src/tc/risk/{gate,sizing,concentration,breakers,locks,ledger}.py`.
+  - Steps: 1) sizing against GV-09a–d; 2) the ten checks in order, all always reported; 3) ledger and equity re-base; 4) breakers in order; 5) lock rules including the kill switch.
+  - Tests: GV-09a–d, GV-10a–c; one test per failure code in `ALGORITHMS.md` §9; P-01, P-02, P-07, P-09; a halt message, and separately the 3-minute rule, block entries in that symbol within one bar (FR-2.3).
+  - Verify: `make golden && make test k=risk`
+- **T-4.4** The single engine, the SIM fill model, position management, the golden sessions, and bundle hashing. *Deps:* T-4.3, T-5.3, T-10.10. *Done:* a session run as backtest and as replay gives identical signals; a gap through a stop fills at the open; every signal carries bundle hash and config version. *FR:* FR-12.1, FR-12.2, FR-14.4, FR-15.1, FR-9.2, FR-9.3, FR-9.4, FR-1.4, FR-23.3.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `TECH-DESIGN.md` §5, §6, §8, §11, §12, §15; `ALGORITHMS.md` §12, §13, §20; `SPEC.md` §15.2, §19; `UI-SPEC.md` §7; `TEST-PLAN.md` §4, §5; `FREE-TIER-PLAN.md` §11
+  - Build: `src/tc/execution/{fill_model,sim_venue,positions}.py`; `src/tc/engine/{loop,barrier,state,approval_hook}.py` (the hook approves automatically; T-5.4 replaces it); `src/tc/core/bundle.py`; `src/tc/strategy/VERSION`; `src/tc/research/runner.py`; the `engine_harness` fixture; `fixtures/sessions/` with one fixture and one expected-outcome file per golden session.
+  - Steps: 1) fill model against GV-11a–g; 2) position management of §13, items 1 to 8 (item 9, the hard-flat check, is T-5.1); 3) the minimal session timeline of `FREE-TIER-PLAN.md` §11; 4) the loop of `TECH-DESIGN.md` §5.2 with `ReplayClock`; 5) transactional state and outbox writes through the writer from T-5.3; 6) bundle hashing; 7) `tc backtest` and `tc replay` on the same loop.
+  - Tests: GV-11a–g; P-03, P-05, P-06, P-08, P-12; golden sessions GS-01 to GS-07, GS-11, GS-12, GS-13, GS-16, GS-20, GS-21 end to end; scenarios WS-01, WS-02, and WS-03 with every expected value; backtest-equals-replay; every signal and recommendation carries its data quality; a removed symbol's position exits as `index_removal`.
+  - Verify: `make golden && make scenario gs=GS-02 && make test k="fill_model or engine"`
+- **T-4.5** Gate runner for G0 to G7, with partitions, sealed-set control, stress tests, shock-day test, traded-result event studies, and rejection records. *Deps:* T-4.4, T-3.6, T-3.8. *Done:* every playbook has a published report for each gate reached, pass or fail, including G2 traded results and placebo per family; a second sealed-set run is refused; a rule change without a hypothesis record is refused. *FR:* FR-6.1, FR-14.3, FR-14.5, FR-14.6, FR-14.7, FR-14.8, FR-14.14, FR-14.16, FR-9.8.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `SPEC.md` §17; `ALGORITHMS.md` §15, §16, §17, §18
+  - Build: `src/tc/research/gates/{partitions,g0,g1,g2,g3,g4,g5,g6,g7,report}.py`; `src/tc/research/stats/{bootstrap,dsr,pbo,drawdown}.py`.
+  - Steps: 1) partitions and sealed-set ledger; 2) statistics, each against its vector; 3) gates in order; 4) stress variants (costs doubled, one-bar delay, human delay); 5) shock-day report; 6) reports to `gate_result` and Markdown.
+  - Tests: GV-13, GV-14, GV-16, GV-20; DSR and PBO on small hand-checkable inputs, after confirming both formulas against the cited papers; sealed-set refusal.
+  - Verify: `make golden && make test k=gates`
+- **T-4.6** M2 outcome model, operating levels, and score-weight re-estimation. *Deps:* T-4.4, T-3.5. *Done:* model-gate report published; candidates scored with `p_win` and `EV_R` at L2; L1 fallback at half risk when the model is not promoted; a model card exists. *FR:* FR-6.2, FR-6.5, FR-6.6, FR-7.5.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `SPEC.md` §9.2, §9.4, §9.9, §10; `ALGORITHMS.md` §15, §17
+  - Build: `src/tc/models/outcome/{labels,dataset,fit,calibrate,gate,service}.py`; `src/tc/models/levels.py`.
+  - Tests: GV-17; label construction on a hand-built path; session-grouped folds never split a session; level fallback.
+  - Steps: 1) labels by replaying signals through the engine; 2) point-in-time dataset snapshot; 3) baseline model with fold-local scaling; 4) calibration on inner folds; 5) model gate; 6) scoring service and level resolution; 7) score-weight comparison.
+  - Verify: `make golden && make test k="outcome or levels"`
+- **T-4.7** Breaker calibration and lock ablation reports. *Deps:* T-4.5. *Done:* trip frequency per breaker and the lock on/off comparison are published for the owner's decision ⟨Q-12⟩. *FR:* FR-10.9.
+  - Phase: F4 · Type: both · Depth: normal · Reads: `SPEC.md` §13.5
+  - Build: `src/tc/research/reports/{breaker_calibration,lock_ablation}.py`.
+  - Owner: decide Q-12 from the report.
+  - Tests: on a hand-built result set, trip counts are correct, a breaker that never trips is flagged for tightening, and the on/off comparison matches hand arithmetic.
+  - Verify: `make test k="breaker_calibration or lock_ablation"`
+- **T-4.8** Challenge-review workflow. *Deps:* T-4.5. *Done:* objections and written answers are stored with the gate report; G7 is refused while a material objection is unanswered. *FR:* FR-14.17.
+  - Phase: F4 · Type: both · Depth: normal · Reads: `SPEC.md` §9.8
+  - Build: `src/tc/research/challenge.py`; `tc challenge` command.
+  - Owner: answer the objections.
+  - Tests: G7 is refused with one unanswered material objection and allowed once every objection has an answer.
+  - Verify: `make test k=challenge`
+
+## M5 — Live system
+
+- **T-5.1** Session orchestrator: timeline, pre-market checklist, end-of-day exit, hard-flat check, early closes, and the engine in SAMPLE mode. *Deps:* T-4.4. *Done:* a simulated normal day and a simulated 13:00-close day both run every window correctly; a residual position opens an incident and blocks the next session; `make dev` runs the real engine on the sample session. *FR:* FR-13.1, FR-13.2, FR-13.3, FR-13.4, FR-16.14.
+  - Phase: F3 · Type: agent · Depth: high · Reads: `SPEC.md` §16; `TECH-DESIGN.md` §5.5, §6
+  - Build: `src/tc/engine/{session,checklist,eod}.py`; sample event providers.
+  - Tests: GV-12; GS-08, GS-09, GS-10, GS-17, GS-22; each checklist item failing.
+  - Steps: 1) session state machine of `TECH-DESIGN.md` §6, extending the minimal timeline in `src/tc/engine/state.py` from T-4.4; 2) schedule from calendar offsets in configuration; 3) pre-market job and checklist; 4) hard-flat check, its incident, and the next-session block (the end-of-day exit is built in T-4.4); 5) sample providers and SAMPLE mode on the real engine; 6) switch `make dev` from the contract server to the engine in SAMPLE mode.
+  - Verify: `make scenario gs=GS-10 && make test k=session`
+- **T-5.2** Health state machine, feed failover, and restart recovery. *Deps:* T-1.6, T-1.10, T-4.4. *Done:* a primary-feed stop fails over within 30 seconds; a 6-minute EDGAR outage pauses only filing families; a restart with open positions reconciles before entries resume. *FR:* FR-8.3, FR-8.4, FR-16.3.
+  - Phase: F3 · Type: agent · Depth: high · Reads: `SPEC.md` §11.2, §20.3; `TECH-DESIGN.md` §5.1, §7, §8, §14
+  - Free tier: No failover. Stall detection, DEGRADED handling, and restart recovery as written.
+  - Build: `src/tc/engine/{health,failover,recovery,leader}.py`.
+  - Tests: GS-14, GS-15; each trigger and its debounce; leader-lock behaviour with two instances.
+  - Steps: 1) health signals and the debounce reducer; 2) effects on entries and on families; 3) failover switch, exercised only where a second feed exists; 4) leader lock; 5) recovery sequence of `TECH-DESIGN.md` §8; 6) incident on any restart inside market hours.
+  - Verify: `make scenario gs=GS-15 && make test k="health or recovery"`
+- **T-5.3** Recommendation service, lifecycle, and re-validation at approval. *Deps:* T-4.3. *Done:* every recommendation has one status and a valid history; approving after price leaves the band expires it with that reason. *FR:* FR-11.4, FR-12.3.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `UI-SPEC.md` §7; `SPEC.md` §14.4, §18; `ALGORITHMS.md` §14; `FREE-TIER-PLAN.md` §7.3
+  - Build: `src/tc/engine/{recommendations,revalidate,outbox}.py`. `outbox.py` holds the outbox writer, which inserts into `event_outbox` inside the caller's transaction, and the Pydantic payload model of every event type in `API.md` §5; `api` imports these models for its stream schema.
+  - Tests: every transition allowed and every disallowed one refused; each re-validation failure code; P-04.
+  - Steps: 1) transition table from `UI-SPEC.md` §7; 2) creation from a gate result, with re-gating each bar while blocked; 3) validity and expiry from the injected clock; 4) re-validation in the order of `ALGORITHMS.md` §14; 5) status history and outbox events in the same transaction.
+  - Verify: `make test-fr fr=FR-11.4 && make test k=recommendations`
+- **T-5.4** Autonomy engine: modes, scopes, escalators, veto window, pre-market confirmation, pause and resume. *Deps:* T-5.3. *Done:* each mode behaves as specified in SIM; an escalator tightens and is recorded; no entry occurs without a required confirmation; a stop executes without approval. *FR:* FR-11.1, FR-11.2, FR-11.3, FR-11.5, FR-11.6, FR-11.7.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `SPEC.md` §14; `ALGORITHMS.md` §14
+  - Build: `src/tc/engine/{autonomy,escalators,confirm}.py`.
+  - Tests: GS-19; P-13; ADVISORY is always MANUAL; latency class assignment.
+  - Steps: 1) mode resolution; 2) escalators from configuration, all off by default; 3) handlers for the three modes, with the veto timer; 4) pre-market confirmation gate; 5) pause and resume; 6) latency-class tagging.
+  - Verify: `make scenario gs=GS-19 && make test k=autonomy`
+- **T-5.5** API gateway on the real engine: REST, WebSocket, resync, idempotent commands. *Deps:* T-1.3, T-5.3. *Done:* a repeated approve command yields one order; a dropped connection resyncs within 3 seconds; the OpenAPI snapshot matches. *FR:* FR-16.2, FR-16.5, FR-16.12.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `API.md` (all); `TECH-DESIGN.md` §5.3, §5.4
+  - Build: `src/tc/api/{app,reads,commands,stream,outbox}.py`; `src/tc/engine/commands.py`.
+  - Tests: each command type whose handler exists at this point, accepted and rejected (later tasks add tests for theirs); idempotency; P-11; the tenancy test of `DATA-MODEL.md` §11 rule 8; the snapshot test.
+  - Steps: 1) command table, notification, and the engine consumer with idempotency; 2) outbox tailer, with channels (the writer is in `src/tc/engine/outbox.py`, from T-5.3); 3) route every read and command of the contract: those whose source exists read from read models with the sequence header; the rest answer `not_built_yet`, except `GET /v1/status`, which is always served (health as in `FREE-TIER-PLAN.md` §11 until T-5.2; empty watchlist until T-10.7); 4) stream with resume, resync, and heartbeat; 5) role and re-authentication checks; 6) regenerate the OpenAPI document. `make dev` switches to the engine in T-5.1.
+  - Verify: `make openapi && make test k=api`
+- **T-5.6** Cockpit on live data. *Deps:* T-1.5, T-5.4, T-5.5. *Done:* queue, recommendation panel, why checklists, chart with levels, approval flows, countdowns, positions strip, and stale-state handling all pass their acceptance tests. *FR:* FR-19.1, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-19.6, FR-19.7, FR-19.8.
+  - Phase: F3 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.1, §6.2; `DESIGN-SYSTEM.md` §5, §7
+  - Build: `web/src/views/cockpit/`; `web/src/chart/`.
+  - Tests: E2E-01, E2E-02, E2E-03, E2E-06; component tests for the countdown against a server deadline and clock offset.
+  - Verify: `make web-test && make e2e`
+- **T-5.7** Positions view and kill switch. *Deps:* T-5.5. *Done:* close, flatten, pause, and kill work in SIM; the kill switch stays locked until cleared with a reason. *FR:* FR-20.1, FR-10.8.
+  - Phase: F2 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.3; `SPEC.md` §13.4
+  - Build: `web/src/views/positions/`; engine handlers for the position and kill commands.
+  - Tests: E2E-07; lock survives an engine restart.
+  - Verify: `make e2e`
+- **T-5.8** Alerts service: channels, priorities, acknowledgement, escalation, preferences, daily test. *Deps:* T-5.5. *Done:* a critical alert reaches push and text within target, repeats at 60 seconds, and escalates to a call; quiet hours do not suppress it. *FR:* FR-21.1, FR-21.2, FR-21.3, FR-21.4.
+  - Phase: F2 · Type: both · Depth: normal · Reads: `UI-SPEC.md` §8; `TECH-DESIGN.md` §10
+  - Free tier: Push and email only.
+  - Build: `src/tc/engine/alerts.py`; `src/tc/api/push.py`; notification adapters; `web/src/pwa/`.
+  - Tests: with `capture_alerts()` and a fake clock — ladder timings, de-duplication, quiet hours, wording rule.
+  - Owner: choose channels and contacts ⟨Q-33⟩; set up the text and voice provider.
+  - Verify: `make test k=alerts`
+- **T-5.9** Settings view and config service. *Deps:* T-5.4, T-5.5. *Done:* config saves are versioned; a widening risk value is refused whole; the autonomy panel states the effective mode and why; changing an evidence-affecting setting warns first. *FR:* FR-20.6, FR-15.2, FR-15.3, FR-15.4.
+  - Phase: F2 · Type: agent · Depth: normal · Reads: `SPEC.md` §19; `UI-SPEC.md` §6.8; `TECH-DESIGN.md` §12
+  - Build: `src/tc/core/config_service.py` (validation, narrow-only rule, freeze list); `web/src/views/settings/`.
+  - Tests: E2E-08; P-09; stale-version conflict.
+  - Verify: `make test k=config_service && make e2e`
+- **T-5.10** System view. *Deps:* T-5.2, T-5.5. *Done:* health timeline, feed statistics, incidents, audit search, versions, and integration status show real data. *FR:* FR-20.5.
+  - Phase: F3 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.7
+  - Build: `web/src/views/system/`; system read models.
+  - Tests: a failover event appears on the health timeline with its times; audit search filters by actor, action, and object; the versions panel matches the engine's bundle hash.
+  - Verify: `make web-test`
+- **T-5.11** Review and journal view, review rows, daily review draft. *Deps:* T-5.5. *Done:* every closed trade has a complete review row; the daily review is drafted after the close; trade replay shows only what was known at each moment. *FR:* FR-20.2, FR-13.5.
+  - Phase: F3 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.5; `SPEC.md` §18
+  - Build: `src/tc/engine/review.py`; `src/tc/jobs/daily_review.py`; `web/src/views/review/`.
+  - Tests: review-row completeness; excursion arithmetic; replay shows no later data.
+  - Verify: `make test k=review && make web-test`
+- **T-5.12** Phone companion. *Deps:* T-5.6, T-5.8. *Done:* on a 390-pixel screen the approval card works with slide-to-approve, critical instructions open full screen, and the kill control is reachable. *FR:* FR-19.9, FR-18.6.
+  - Phase: F3 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.9; `DESIGN-SYSTEM.md` §8; `design/reference/terminal-phone.reference.html`
+  - Build: responsive layouts; `SlideToApprove`; installable web app manifest.
+  - Tests: E2E-09.
+  - Verify: `make e2e`
+- **T-5.13** Usability round 2, accessibility audit, performance budgets, visual regression, UX gates. *Deps:* T-5.6, T-5.7, T-5.9, T-5.11, T-5.12. *Done:* gates U-1 to U-14 pass; latency targets met on a full-universe replay; visual baselines stored. *FR:* FR-18.7, FR-18.8, FR-18.9, FR-16.1.
+  - Phase: F3 · Type: both · Depth: normal · Reads: `UI-SPEC.md` §11, §12, §14; `TEST-PLAN.md` §7, §10
+  - Build: `tests/e2e/a11y/`, `tests/e2e/visual/`, `tests/perf/`.
+  - Owner: usability round 2.
+  - Tests: the audits are the tests: zero serious or critical accessibility findings; visual difference at most 0.1%; every budget in `UI-SPEC.md` §12 met.
+  - Verify: `make a11y && make visual && make test k=perf`
+
+## M6 — Forward test and hardening
+
+- **T-6.1** BROKER_PAPER adapter, reconciliation, and the live-host guard. *Deps:* T-0.2, T-5.3. *Done:* bracket orders fill on the paper endpoint and reconcile each minute; a planted mismatch pauses entries; a planted live host fails the build; the secret store holds no live key. *FR:* FR-12.4, FR-12.5, FR-17.4.
+  - Phase: F4 · Type: both · Depth: high · Reads: `SPEC.md` §15.3; `INTEGRATIONS.md` §7; the broker's current paper-trading documentation
+  - Build: `src/tc/execution/{paper_venue,reconcile}.py`; `src/tc/data/providers/broker_alpaca_paper.py`; additions to `config/forbidden_hosts.txt`.
+  - Tests: with `fake_broker()` — bracket lifecycle, partial fill, rejection, reconcile mismatch; guard test.
+  - Owner: paper account credentials in the secret store.
+  - Steps: 1) read the broker's current paper-trading documentation; 2) provider adapter on recorded responses; 3) paper venue with bracket submission and order-state mapping; 4) reconcile job; 5) forbidden-host entries and the guard test.
+  - Verify: `make guard && make test k="paper_venue or reconcile"`
+- **T-6.2** Signal-parity job. *Deps:* T-1.8, T-5.1. *Done:* each live session is replayed the next day on final data and the match rate is published. *FR:* FR-14.9.
+  - Phase: F4 · Type: agent · Depth: normal · Reads: `ALGORITHMS.md` §18; `SPEC.md` §17.3 G8
+  - Build: `src/tc/jobs/parity.py`.
+  - Tests: GV-20.
+  - Verify: `make golden && make test k=parity`
+- **T-6.3** G8 forward tests in SIM and BROKER_PAPER. *Deps:* T-4.5, T-4.8, T-5.13, T-6.1, T-6.2. *Done:* a G8 report per playbook, venue, and latency class, pass or fail; evidence-affecting settings were frozen throughout. *FR:* FR-14.10, FR-15.4.
+  - Phase: F4 · Type: both · Depth: normal · Reads: `SPEC.md` §17.3 G8, §17.8, §19
+  - Build: `src/tc/research/gates/g8.py`; violation detector.
+  - Agent: build the G8 evaluator and the violation detector; produce the reports.
+  - Owner: let it run at least 20 sessions; nothing an agent does can shorten this.
+  - Tests: on synthetic forward logs the evaluator returns pass, fail on a planted violation, and `insufficient` at 60 sessions with fewer than 30 trades.
+  - Verify: `make test k=g8`
+- **T-6.4** Reliability drills and runbooks. *Deps:* T-5.2, T-5.8. *Done:* feed failover, database restore, mid-session restart, kill switch, early-close rehearsal, and alert escalation each have a dated written result within targets. *FR:* FR-16.10, FR-16.4.
+  - Phase: F4 · Type: both · Depth: normal · Reads: `SPEC.md` §20.6; `TEST-PLAN.md` §9
+  - Free tier: Drills that apply to one feed and one machine.
+  - Build: `tests/drills/`; `docs/runbooks/` (one per drill and per alert).
+  - Owner: witness the drills in staging.
+  - Tests: each drill script asserts its own pass condition from `TEST-PLAN.md` §9 and writes a `drill` row.
+  - Verify: `make drills env=staging`
+- **T-6.5** Cost-model refit on real fills, live model monitoring, and automatic demotion. *Deps:* T-6.1, T-4.6. *Done:* after 100 fills the cost model is refit and compared with the prior; a planted skill collapse demotes a playbook to L1 and alerts. *FR:* FR-6.4, FR-6.7.
+  - Phase: F4 · Type: agent · Depth: high · Reads: `SPEC.md` §9.2, §9.4, §9.6
+  - Build: `src/tc/models/cost/stage2.py`; `src/tc/models/monitoring.py`; `src/tc/jobs/model_monitor.py`.
+  - Tests: refit on synthetic fills recovers known coefficients; demotion trigger; never auto-promotes.
+  - Steps: 1) shortfall dataset from fills; 2) stage-2 regression by liquidity bucket; 3) cost gate comparison and switch-over; 4) monitoring job for skill and input drift; 5) demotion action and alert.
+  - Verify: `make test k="stage2 or monitoring"`
+
+## M7 — Advisory (real money, manual execution)
+
+- **T-7.1** Advisory workflow: order ticket, fill capture, exit instructions, acknowledgement and escalation. *Deps:* T-5.6, T-5.8. *Done:* on paper, a full trade runs from alert to ticket to captured fill to acknowledged exit; an unacknowledged critical instruction escalates. *FR:* FR-12.6, FR-12.7, FR-12.8.
+  - Phase: F4 · Type: agent · Depth: high · Reads: `SPEC.md` §15.4; `UI-SPEC.md` §6.2, §6.3, §8
+  - Build: `src/tc/execution/advisory_venue.py`; `OrderTicket` and `ActionCard` views; advisory commands.
+  - Tests: GS-18; E2E-04, E2E-05; attended-window rule.
+  - Steps: 1) advisory venue adapter that issues tickets and instructions and never an order; 2) ticket payload with the bracket; 3) fill-capture commands into the ledger; 4) exit instruction issue, acknowledgement, and escalation; 5) attended windows; 6) the two views.
+  - Verify: `make scenario gs=GS-18 && make e2e`
+- **T-7.2** Read-only broker sync, where the owner's broker supports it ⟨Q-02⟩. *Deps:* T-7.1, T-0.1. *Done:* a matching broker fill pre-fills the confirmation; or it is recorded that the broker offers no read-only access and capture stays manual. *FR:* FR-12.9.
+  - Phase: After Q-02 · Type: both · Depth: normal · Reads: `TECH-DESIGN.md` §10 (`ReadOnlyBrokerProvider`); `SPEC.md` §21.1
+  - Free tier: Deferred until the owner names a broker ⟨Q-02⟩.
+  - Owner: name the broker; confirm it offers read-only access; provide the credential through the secret store.
+  - Build: `src/tc/data/providers/broker_readonly_<name>.py`; fill matcher.
+  - Tests: matching rules; the provider class has no order method (a structural test).
+  - Verify: `make test k=broker_readonly`
+- **T-7.3** Shadow book and decision-value analytics. *Deps:* T-7.1, T-5.11. *Done:* every gated recommendation has a simulated result; the Review view shows execution gap and decision value. *FR:* FR-12.10, FR-20.2.
+  - Phase: F4 · Type: agent · Depth: normal · Reads: `SPEC.md` §15.4 item 6; `UI-SPEC.md` §6.5
+  - Build: `src/tc/execution/shadow.py`; decision-value read model and view.
+  - Tests: a dismissed and an expired recommendation each get a shadow result.
+  - Verify: `make test k=shadow`
+- **T-7.4** Shadow-advisory period and decision-delay measurement. *Deps:* T-7.1, T-6.3. *Done:* 20 sessions of manual approvals on paper; the delay distribution is stored; the human-latency stress is re-run with it. *FR:* FR-14.11.
+  - Phase: F4 · Type: both · Depth: normal · Reads: `SPEC.md` §17.6; `ALGORITHMS.md` §18
+  - Build: `src/tc/research/decision_delay.py`.
+  - Owner: approve by hand for 20 sessions.
+  - Tests: a delay distribution fitted to synthetic approvals recovers its parameters; the stress re-run reads the stored distribution, not the placeholder.
+  - Verify: `make test k=decision_delay`
+- **T-7.5** G9 readiness review and the ramp controller. *Deps:* T-7.3, T-7.4, T-6.4, T-0.1. *Done:* ADVISORY stays locked, naming what is missing, until every prerequisite and every ★ question is satisfied; once unlocked, `ramp_mult` follows the ramp rules. *FR:* FR-14.12, FR-10.10, FR-15.5, FR-23.10.
+  - Phase: F4 · Type: both · Depth: high · Reads: `SPEC.md` §17.6; `QUESTIONS.md`
+  - Build: `src/tc/research/gates/g9.py`; `src/tc/risk/ramp.py`; a readiness page in the System view.
+  - Tests: GV-19; each missing prerequisite keeps the venue locked and is named.
+  - Owner: sign off. An agent never unlocks ADVISORY.
+  - Steps: 1) one evaluator per prerequisite, each naming what is missing; 2) the star-question check against `QUESTIONS.md`; 3) the free-data conditions of `FREE-TIER-PLAN.md` §8; 4) ramp controller; 5) readiness page; 6) unlock only by an owner command with re-authentication.
+  - Verify: `make golden && make test k="g9 or ramp"`
+
+## M8 — v1.0
+
+- **T-8.1** Security review. *Deps:* T-6.4. *Done:* a dated review with every finding resolved or accepted in writing. *FR:* FR-17.5.
+  - Phase: F4 · Type: both · Depth: normal · Reads: `SPEC.md` §21.1; `TECH-DESIGN.md` §19
+  - Agent: dependency and container scan; a checklist review of authentication, tenancy, secrets, audit chain; fix findings.
+  - Owner: commission or accept the review.
+  - Build: `docs/security/review-<date>.md`; scan configuration in CI.
+  - Tests: the scans run in CI and fail on a planted vulnerable dependency.
+  - Verify: `make guard` and `docs/security/review-<date>.md` exists.
+- **T-8.2** v1.0 sign-off. *Deps:* T-7.5, T-8.1. *Done:* 40 consecutive sessions with no spec violation; performance and attribution published. *FR:* FR-14.13.
+  - Phase: F4 · Type: both · Depth: normal · Reads: `SPEC.md` §24, §17.8
+  - Build: `src/tc/research/reports/v1_signoff.py`.
+  - Owner: sign off.
+  - Tests: the clean-session counter restarts after a planted violation and reaches 40 only on consecutive clean sessions.
+  - Verify: `make test k=v1_signoff`
+- **T-8.3** Quarterly re-validation job. *Deps:* T-4.5. *Done:* the job is scheduled; a planted failure suspends a playbook pending review. *FR:* FR-14.18.
+  - Phase: F4 · Type: agent · Depth: normal · Reads: `SPEC.md` §17.7
+  - Build: `src/tc/jobs/revalidation.py`.
+  - Tests: planted failing re-test suspends and alerts.
+  - Verify: `make test k=revalidation`
+
+## M9 — A few users (later, gated)
+
+- **T-9.1** Multi-user readiness: isolation tests, roles switched on, per-user audit, legal and licensing review. *Deps:* T-8.2. *Done:* one account cannot read another's data in tests; a second user is refused until both reviews are recorded. *FR:* FR-17.7, FR-16.9.
+  - Phase: Later (M9) · Type: both · Depth: high · Reads: `SPEC.md` §20.7, §21
+  - Free tier: Unchanged and still last.
+  - Build: tenant-isolation test suite across every endpoint and job; user administration.
+  - Owner: legal and licensing reviews ⟨Q-06⟩.
+  - Steps: 1) isolation tests on every endpoint, job, and stream channel; 2) switch roles on; 3) user administration; 4) the legal and licensing gate.
+  - Tests: a second tenant's token reads no row anywhere; each role is refused the commands it may not send.
+  - Verify: `make test k=tenancy`
+
+## M10 — Free-tier additions
+
+These tasks were added with `FREE-TIER-PLAN.md`. Where each falls in the build is set by §11 of that file, not by its position here.
+
+- **T-10.1** Data-tier capability model and data-quality tagging. *Deps:* T-1.2, T-1.6. *Done:* the capability values, tier names, merged set, snapshot, and data-quality type exist and are tested with fake providers; the market-data adapter declares its capabilities; a registry entry with a missing capability applies its fallback or is disabled with a reason; promotion is keyed by data tier. Features, rules, checks, and gates declare their own requirements when their tasks build them. *FR:* FR-23.1, FR-23.2, FR-23.4.
+  - Phase: F1 · Type: agent · Depth: high · Reads: `FREE-TIER-PLAN.md` §4, §6; `TECH-DESIGN.md` §10, §21, §22; `DATA-MODEL.md` §12
+  - Build: `src/tc/core/capabilities.py` (`Capability`, `CapabilitySet`, `DataQuality`, the degradation-code mapping of `FREE-TIER-PLAN.md` §4, and `promotion_key(playbook, venue, latency_class, data_tier)`); `src/tc/data/capabilities.py` (merge, snapshot, `require`); `capabilities()` on every provider protocol; a `requires` field on feature, rule, check, and gate registry entries; the `data_tier` columns of `DATA-MODEL.md` §12.
+  - Tests: the free-only set lacks `realtime_consolidated` and its tier is `free`; a fake registry entry with a missing capability and no fallback is disabled with a reason; a fallback is applied and tagged; promotion stored on one tier is absent on another.
+  - Steps: 1) `Capability` values and the tier names of `FREE-TIER-PLAN.md` §4; 2) the provider method, declared on the adapters that exist; 3) merge and snapshot at start-up; 4) a `requires` mixin for registries, with fallback or disable, tested on a fake registry; 5) `promotion_key` and the `data_tier` columns; the gate runner (T-4.5) stores and reads promotions through it.
+  - Verify: `make test k="capabilities or data_quality"`
+- **T-10.2** Remaining free sources and the free-tier start-up test: daily VIX, unofficial membership history, free earnings-calendar provider. *Deps:* T-1.6, T-1.9, T-10.1. *Done:* each remaining free adapter loads on recorded responses and declares its capabilities; each unverified source in the plan's free-source table is verified or replaced. The start-up test on free accounts alone is in T-10.8. *FR:* FR-23.5.
+  - Phase: F1 · Type: both · Depth: normal · Reads: `FREE-TIER-PLAN.md` §5; `AGENTS.md` §5; each source's current documentation
+  - Build: `src/tc/data/providers/{fred,membership_history}.py`; `src/tc/events/providers/earnings_free.py` (used by T-2.2); capability declarations for the holdings adapter built in T-1.9 and for each adapter built here (the market-data adapter declares its own in T-10.1).
+  - Tests: each adapter on recorded responses; capability declarations match the plan's capability table; the 15-minute history limit is respected.
+  - Owner: open the free accounts; place keys in the secret store.
+  - Verify: `make test k="fred or membership_history or earnings_free"`
+- **T-10.3** Research sprint and go or no-go report. *Deps:* T-3.6, T-2.9, T-10.2. *Done:* a report on free data covers H1–H3 (raw reactions after each event family) and DP1 and DP2 (daily tests), each with sample size, intervals, the written prediction beside the result, and a go or no-go signed by the owner. *FR:* FR-25.1.
+  - Phase: F1 · Type: both · Depth: high · Reads: `FREE-TIER-PLAN.md` §7, §11; `SPEC.md` §9.3, §9.8; `ALGORITHMS.md` §16, §17
+  - Build: `src/tc/research/sprint.py`; `docs/reports/research-sprint.md` generator; hypothesis records for H1–H3, DP1, DP2.
+  - Agent: download history within the free rate limits; run the studies on the owner's machine; draft the report. Never tune a threshold to rescue a result.
+  - Owner: write or approve each prediction before the run; decide go or no-go.
+  - Tests: a no-go hypothesis cannot be raised above level L0.
+  - Steps: 1) predictions recorded; 2) history download plan inside the free rate limits; 3) raw-reaction studies for H1 to H3; 4) the daily tests for DP1 and DP2 defined in the rules under `FREE-TIER-PLAN.md` §11; 5) the report; 6) the owner's decision stored as each hypothesis's status.
+  - Verify: `make test k=sprint` and the report exists with a decision for every hypothesis.
+- **T-10.4** Daily Picks: daily step in the engine, timetable, DP1, levels, sizing overrides, exits, daily fill rules. *Deps:* T-4.4. *Done:* DP1 matches a hand-verified fixture to the cent; a gap through a stop fills at the open; Daily Picks share the account, gate, and breakers with the intraday product. *FR:* FR-24.1, FR-24.2, FR-24.4, FR-24.5, FR-24.6.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `FREE-TIER-PLAN.md` §7; `ALGORITHMS.md` §9, §10, §11, §12, §13, §14, §20.4, §22; `TECH-DESIGN.md` §21; `SPEC.md` §10, §11.1
+  - Build: `src/tc/strategy/{dp1,daily_levels}.py`; `src/tc/execution/fill_model_daily.py`; `src/tc/engine/daily_schedule.py`; product-aware caps in `src/tc/risk/sizing.py`.
+  - Tests: a fixture for each rule boundary; entry not chased above the limit; gap-through exit; exit before the next earnings date; shared daily halt; scenario WS-04 with every expected value; a scenario replaying ten sessions of picks.
+  - Steps: 1) daily step and schedule in the engine, with the reduced morning check; 2) DP1 conditions of `ALGORITHMS.md` §22; 3) daily levels; 4) the shared-limits table of `FREE-TIER-PLAN.md` §7.3 in sizing, the gate, and the breakers; 5) daily fill rules; 6) exits and the statuses of that section; 7) scenario WS-04.
+  - Verify: `make test k="dp1 or daily"`
+- **T-10.5** DP2 ranking model. *Deps:* T-10.4, T-3.5. *Done:* the fixed feature list is registered; the model is fitted fold by fold; its gate report, including rank correlation with intervals, is published; picks obey the score threshold and concentration limits. *FR:* FR-24.3.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `FREE-TIER-PLAN.md` §7.2; `SPEC.md` §9.2, §9.4
+  - Build: `src/tc/models/ranking/{features,dataset,fit,gate,service}.py`; `src/tc/strategy/dp2.py`.
+  - Tests: feature list equals the registered one; no session is split across folds; no feature reads past the decision time; at most five picks.
+  - Steps: 1) the feature functions of `ALGORITHMS.md` §22; 2) point-in-time dataset; 3) walk-forward fit; 4) the rank-correlation gate; 5) pick selection.
+  - Verify: `make test k="ranking or dp2"`
+- **T-10.6** Daily tab, data-quality banner, watchlist panel, capabilities page, and replay mode. *Deps:* T-5.5, T-10.4. *Done:* every recommendation shows its banner; the Daily tab shows the gap notice; a stored session replays through the full UI labeled REPLAY on a separate account. *FR:* FR-23.1, FR-23.3, FR-24.7, FR-25.2.
+  - Phase: F2 · Type: agent · Depth: normal · Reads: `UI-SPEC.md` §6.11; `API.md` §8; `DESIGN-SYSTEM.md` §5
+  - Build: `web/src/views/cockpit/daily/`; `DataQualityBanner` component; replay controls in `web/src/views/system/`; `src/tc/engine/replay.py`; the reads and commands added in the API's free-tier section.
+  - Tests: banner cannot be dismissed; replay refuses the ADVISORY venue; an end-to-end replay of one stored session.
+  - Verify: `make web-test && make e2e`
+- **T-10.7** Intraday on free data: watchlist manager, feed parity, nightly comparison. *Deps:* T-4.2, T-10.1. *Done:* the watchlist fills by priority and never drops a symbol with a position or pending recommendation; volume baselines use the live feed's own history; each session has a comparison row against consolidated data. *FR:* FR-23.6, FR-23.7, FR-23.8.
+  - Phase: F3 · Type: agent · Depth: high · Reads: `FREE-TIER-PLAN.md` §4, §6; `ALGORITHMS.md` §2, §18
+  - Build: `src/tc/engine/watchlist.py`; feed-aware baselines in `src/tc/features/`; `src/tc/jobs/feed_comparison.py`.
+  - Tests: priority order with every category present; replacement and `watchlist_full`; a feature refuses a baseline from a different feed; comparison arithmetic; free-tier variants of GS-13 and GS-21 (the 3-minute rule; a quiet symbol is not stale).
+  - Steps: 1) watchlist manager with the priority order; 2) subscription changes without dropping protected symbols; 3) feed-tagged baselines; 4) nightly comparison job; 5) its report.
+  - Verify: `make test k="watchlist or feed_parity or feed_comparison"`
+- **T-10.8** Deployment on one Google Cloud virtual machine. *Deps:* T-1.1, T-5.5. *Done:* the stack runs under Docker Compose on the free machine or the measured shortfall is reported; the engine starts in live mode on free accounts alone; sign-in is restricted to the owner; a nightly backup restores cleanly to a fresh machine; a market-hours deploy is refused. *FR:* FR-25.3, FR-16.4, FR-16.8, FR-23.5.
+  - Phase: F2 · Type: both · Depth: normal · Reads: `FREE-TIER-PLAN.md` §10; `TECH-DESIGN.md` §19, §21
+  - Build: `infra/free/` (Terraform for one machine, firewall, bucket); `deploy/compose.yaml`; reverse-proxy configuration; backup and restore scripts; a memory report.
+  - Owner: cloud project, sign-in configuration, and the address ⟨Q-51⟩; decide ⟨Q-53⟩ if the machine is too small.
+  - Tests: the restore drill compares ledger checksums before and after; a second Google account is refused; the memory report is produced.
+  - Verify: `make deploy-free && make restore-drill`
+- **T-10.9** Upgrade procedure. *Deps:* T-10.1, T-4.5. *Done:* enabling a paid adapter changes the capability set, switches degraded rules to their full form, and marks affected gates as needing a re-run; nothing outside the adapter and configuration changes. *FR:* FR-23.4, FR-23.9.
+  - Phase: Each upgrade · Type: agent · Depth: normal · Reads: `FREE-TIER-PLAN.md` §12
+  - Build: `tc upgrade-plan` command (shows what a step would unlock and which gates must be re-run); `docs/runbooks/upgrade.md`.
+  - Tests: with a fake consolidated provider enabled, capabilities, rule forms, and gate status change as specified, and a diff shows no other file touched.
+  - Verify: `make test k=upgrade`
+- **T-10.10** Engine trial: open-source engine or in-house. *Deps:* T-1.2. *Done:* a decision record compares the candidates on stated criteria using one golden session, and names the choice. *FR:* FR-25.4.
+  - Phase: F2 · Type: agent · Depth: high · Reads: `FREE-TIER-PLAN.md` §9; `TECH-DESIGN.md` §5, §11; `ALGORITHMS.md` §12
+  - Steps: 1) criteria: fill-rule control, daily and minute steps, replay determinism, effort to connect the free data source and paper broker, licence; 2) time-boxed trial of each candidate reproducing golden vectors GV-11a to GV-11g and one synthetic session with a single fixed rule; 3) decision record.
+  - Build: `docs/decisions/NNNN-engine-choice.md`; trial code under `spikes/engine/`, never imported by `src/`.
+  - Tests: none; a decision task. The import-linter contract fails if `src/` imports from `spikes/`.
+  - Verify: `docs/decisions/` holds the record before T-4.4 is `in_progress`. If the record chooses an external engine, a second decision record re-scopes T-4.4's Build and Steps before it starts; its tests stay as written.

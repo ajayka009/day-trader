@@ -1,0 +1,40 @@
+# Continuous integration (docs/spec/TASKS.md T-1.1; FR-16.8, FR-16.13, FR-17.3).
+# Every push and pull request runs the full check, the live-host and secret guard, and traceability.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tc
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: tc
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tc" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TC_DATABASE_URL: postgresql+psycopg://tc@localhost:55432/tc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: make setup
+      - run: make check
+      - run: make guard
+      - run: make trace
