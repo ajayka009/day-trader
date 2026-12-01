@@ -8,11 +8,11 @@ __pycache__/
 .import_linter_cache/
 *.egg-info/
 
-# Build outputs and local data
-build/
-dist/
-data/
-logs/
+# Build outputs and local data, at the repository root only: an unanchored `data/` also hid src/tc/data/
+/build/
+/dist/
+/data/
+/logs/
 
 # Web
 node_modules/

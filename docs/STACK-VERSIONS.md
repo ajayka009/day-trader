@@ -39,8 +39,13 @@ adds a dependency.
 
 | Action | Version | For |
 |---|---|---|
-| actions/checkout | v4 | Check out the repository |
-| astral-sh/setup-uv | v6 | Install uv and Python 3.12 |
+| actions/checkout | v7.0.1 (Node 24) | Check out the repository |
+| astral-sh/setup-uv | v10.4.0 (Node 24) | Install uv and Python 3.12 |
 
-`[needs-check]` The two action versions have not been run yet. Confirm them on the first CI run after the
-owner creates the GitHub repository.
+The first CI run (2026-11-30, run 46561718641) used `actions/checkout@v4` and `astral-sh/setup-uv@v6`. Both
+worked, but GitHub flagged them for targeting the deprecated Node.js 20 runtime. They were moved to the
+latest releases, checked through the GitHub API the same day. Neither release's breaking changes touch the
+inputs this workflow uses. setup-uv stopped publishing major tags such as `v10` in v8.0.0, so both are pinned
+to exact release tags.
+
+`[needs-check]` The new versions are confirmed by the first CI run that uses them.

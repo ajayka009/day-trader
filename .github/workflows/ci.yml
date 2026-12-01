@@ -30,8 +30,9 @@ jobs:
     env:
       TC_DATABASE_URL: postgresql+psycopg://tc@localhost:55432/tc
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      # Exact release tags; docs/STACK-VERSIONS.md says why these versions.
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.12"
       - run: make setup
