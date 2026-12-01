@@ -414,6 +414,9 @@ ui:                                   # UI-SPEC 5.1
     live_max_age_s: 10
     delayed_max_age_s: 120
 
+security:                             # SPEC 21.1, TECH-DESIGN 19, API 4; decision 0003
+  reauth_max_age_s: 300               # [Q-44] how recent a sign-in must be for kill.clear and config.save
+
 # Sections hashed into the strategy bundle (TECH-DESIGN 12). Every other section is a deployment or runtime setting.
 bundle_sections: [universe, events, extraction, features, models, score, regime, levels, playbooks,
                   risk, breakers, session, gates, daily_picks, free_tier]

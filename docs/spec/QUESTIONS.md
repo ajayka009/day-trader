@@ -119,7 +119,10 @@
 
 ## Agent questions
 
-A coding agent adds a row here when it meets a choice that belongs to the owner (`AGENTS.md` §6). Empty so far.
+A coding agent adds a row here when it meets a choice that belongs to the owner (`AGENTS.md` §6).
 
 | Date | Task | Question | Provisional choice made | Your answer |
 |---|---|---|---|---|
+| 2026-11-30 | T-1.3 | How recent must your sign-in be before you can clear the kill switch or save configuration? (Part of ⟨Q-44⟩; decision 0003) | 5 minutes (`security.reauth_max_age_s: 300`) | |
+| 2026-11-30 | T-1.3 | Google cannot be asked to re-authenticate you, so "sign in again" means signing out of Google and back in with your passkey. Accept that, or add the app's own passkey check for sensitive actions (a later task)? (decision 0003) | Sign out of Google and back in | |
+| 2026-11-30 | T-1.3 | Sign-in is refused unless Google's `amr` claim shows a passkey, security key, or one-time code. Google sends it only after your sign-in app is published, verified, and has the claim turned on, and "may not" send it even then. Keep this strict (you could be locked out until it is set up), or allow password-only sign-in with a permanent warning? (decision 0003) | Strict: refused without it | |
