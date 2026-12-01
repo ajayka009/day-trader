@@ -10,7 +10,7 @@
 | 2 | Done | T-0.3 | UX discovery and visual direction | both | done | 2026-11-29 | Recorded in `QUESTIONS.md` |
 | 3 | F0 (owner) | T-0.2 | Verify vendor facts and open evaluation accounts | both | todo |  |  |
 | 4 | F0 (owner) | T-0.4 | Licensing and compliance checklist | both | todo |  |  |
-| 5 | F0 | T-1.1 | Repository, continuous integration, and the check tools | both | agent_done | 2026-11-30 | Agent part built and verified locally. Owner: create the GitHub repository and push, so CI runs |
+| 5 | F0 | T-1.1 | Repository, continuous integration, and the check tools | both | done | 2026-11-30 | Owner created the private GitHub repository and pushed. First CI run failed: `.gitignore` hid `src/tc/data/`. The fix (with a test that no source file is ignored, and CI actions moved to their Node 24 releases) merged through a pull request with CI passing |
 | 6 | F0 | T-1.2 | Core package, data model and migrations, audit log | agent | done | 2026-11-30 | Core package, generated schema (59 tables), append-only triggers, audit chain. Decisions 0001, 0002 |
 | 7 | F0 | T-1.3 | Identity, sessions, and roles | both | todo |  |  |
 | 8 | F0 | T-1.4 | Design system, application shell, status bar, command palette, kill-switch control | agent | todo |  |  |
