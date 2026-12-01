@@ -707,6 +707,10 @@ class Ui(_Section):
     feed_state: UiFeedState
 
 
+class Security(_Section):
+    reauth_max_age_s: int
+
+
 class Settings(_Section):
     account: Account
     universe: Universe
@@ -731,4 +735,5 @@ class Settings(_Section):
     latency_targets: LatencyTargets
     retention: Retention
     ui: Ui
+    security: Security
     bundle_sections: list[str]

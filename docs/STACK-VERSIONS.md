@@ -24,6 +24,8 @@ adds a dependency.
 | SQLAlchemy | 2.1.9 | Database access (Core only) |
 | psycopg (binary) | 3.3.9 | PostgreSQL driver |
 | Alembic | 1.20.1 | Schema migrations |
+| PyJWT (with `crypto`) | 2.15.1 | Verifying the identity provider's ID tokens (`tc.api.auth`) |
+| cryptography | 50.0.2 | RS256 signatures for PyJWT; the `crypto` extra brings it |
 
 ## Python development dependencies
 
@@ -48,4 +50,4 @@ latest releases, checked through the GitHub API the same day. Neither release's 
 inputs this workflow uses. setup-uv stopped publishing major tags such as `v10` in v8.0.0, so both are pinned
 to exact release tags.
 
-`[needs-check]` The new versions are confirmed by the first CI run that uses them.
+`[verified 2026-11-30: CI runs 46562800092, 46562826085 and 46563111121 passed on these versions with no runtime warning]`

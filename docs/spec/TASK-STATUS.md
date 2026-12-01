@@ -12,7 +12,7 @@
 | 4 | F0 (owner) | T-0.4 | Licensing and compliance checklist | both | todo |  |  |
 | 5 | F0 | T-1.1 | Repository, continuous integration, and the check tools | both | done | 2026-11-30 | Owner created the private GitHub repository and pushed. First CI run failed: `.gitignore` hid `src/tc/data/`. The fix (with a test that no source file is ignored, and CI actions moved to their Node 24 releases) merged through a pull request with CI passing |
 | 6 | F0 | T-1.2 | Core package, data model and migrations, audit log | agent | done | 2026-11-30 | Core package, generated schema (59 tables), append-only triggers, audit chain. Decisions 0001, 0002 |
-| 7 | F0 | T-1.3 | Identity, sessions, and roles | both | todo |  |  |
+| 7 | F0 | T-1.3 | Identity, sessions, and roles | both | agent_done | 2026-11-30 | Google ID-token verification requiring a passkey or one-time code, role checks for every command, re-authentication for `kill.clear` and `config.save`, development sign-in. Decision 0003. Owner: publish and verify the Google sign-in app and turn on its *Authentication strength* and *Session age* claims; add a passkey to the account; answer ⟨Q-44⟩ and the three T-1.3 agent questions |
 | 8 | F0 | T-1.4 | Design system, application shell, status bar, command palette, kill-switch control | agent | todo |  |  |
 | 9 | F0 | T-1.5 | API schemas, contract server, and a clickable prototype of every view on labeled sample data | both | todo |  |  |
 | 10 | F1 | T-1.6 | Market-data adapters for two feeds: live bars, quotes, and status | both | todo |  |  |

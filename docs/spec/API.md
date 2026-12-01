@@ -209,6 +209,7 @@ Client rules:
 |---|---|---|
 | `validation_failed` | 422 | Payload invalid; `field` names the first offender |
 | `not_found` | 404 | |
+| `unauthenticated` | 401 | No token, or the token is invalid, expired, not from a passkey or one-time code, or for an unregistered user (decision 0003) |
 | `forbidden` | 403 | Role does not allow it |
 | `reauth_required` | 401 | Sensitive command without a recent re-authentication |
 | `conflict_stale_version` | 409 | `config.save` on an old version |
